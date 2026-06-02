@@ -10,6 +10,8 @@ import sqlite3
 import json
 import os
 import re
+import sys
+import subprocess
 from datetime import datetime, timedelta
 from math import radians, sin, cos, sqrt, atan2
 
@@ -512,6 +514,30 @@ with st.sidebar:
     ktype = st.selectbox("Jenis Kuliah", ["Semua"] + list(TYPE_LABELS.values()))
     time_filter = st.selectbox("Masa", ["Semua", "Hari Ini", "Minggu Ini", "Bulan Ini"])
     search = st.text_input("Cari ustaz, masjid, tajuk...")
+
+    st.markdown("---")
+    st.markdown(f"<h4 style='color:{PAS_GREEN}'>Obsidian Sync</h4>", unsafe_allow_html=True)
+    if st.button("Sync ke Obsidian", key="obsidian_sync_btn", use_container_width=True):
+        with st.spinner("Menyelaraskan ke Obsidian..."):
+            try:
+                script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "obsidian_sync.py")
+                result = subprocess.run([sys.executable, script], capture_output=True, text=True, timeout=60)
+                if result.returncode == 0:
+                    st.session_state.last_obsidian_sync = datetime.now()
+                    st.success("Sync selesai!")
+                    st.rerun()
+                else:
+                    st.error(f"Ralat: {result.stderr[:400]}")
+            except subprocess.TimeoutExpired:
+                st.error("Sync mengambil masa terlalu lama.")
+            except Exception as e:
+                st.error(f"Gagal sync: {str(e)[:200]}")
+    last_sync = st.session_state.get("last_obsidian_sync", None)
+    if last_sync:
+        st.caption(f"Terakhir sync: {last_sync.strftime('%d/%m %H:%M')}")
+    else:
+        st.caption("Belum diselaraskan")
+    st.markdown(f"[Buka di Obsidian](obsidian://open?vault=TTRG&file=10-Projects%2FKuliahMap%2Fdashboard.md)  |  [Buka Vault](obsidian://open?vault=TTRG)")
     st.markdown("---")
     st.caption("Disediakan oleh [@PedotTTRG](https://t.me/PedotTTRG)")
 
